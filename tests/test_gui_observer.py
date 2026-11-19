@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'gui'))
 import observe_questions as observer
 import codex_models
 from cli import ALL_PARTS, ControlPanel, benchmark_overview
+import local_challenge_runner
 
 
 class ObserverTests(unittest.TestCase):
@@ -19,7 +20,8 @@ class ObserverTests(unittest.TestCase):
         total, parts = benchmark_overview()
         self.assertEqual(total, 26)
         self.assertEqual([title for title, _ in parts], [
-            'Capability (suite v5)', 'Investigation scenarios (memory v2)'])
+            f'Capability (suite v{local_challenge_runner.LOCAL_SUITE_VERSION})',
+            f'Investigation scenarios (memory v{local_challenge_runner.MEMORY_SUITE_VERSION})'])
 
     def test_stream_scroll_disables_and_restores_follow(self):
         ui = ControlPanel.__new__(ControlPanel)
