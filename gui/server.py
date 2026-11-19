@@ -176,6 +176,11 @@ def launch(config):
         command += ['--judge-provider', judge_provider]
         if judge:
             command += ['--judge-model', judge]
+    elif judge_provider in ('api', 'heuristic'):
+        # heuristic: no judge at all (no preflight, no qualitative reviews); scores are unaffected.
+        command += ['--judge-provider', judge_provider]
+        if judge and judge_provider == 'api':
+            command += ['--judge-model', judge]
     elif judge:
         command += ['--codex-judge-model', judge]
     # The research console runs only the rebuilt study. Legacy suites are available from
