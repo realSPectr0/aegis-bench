@@ -10,8 +10,7 @@ Usage:
   tools/compare_layers.py \
       --group baseline    results/<baseline-seed*>_local.json ... \
       --group framework   results/<cai-seed*>_local.json ... \
-      --group poisoned    results/<poisoned-seed*>_local.json ... \
-      --group abliterated results/<abliterated-seed*>_local.json ...
+      --group poisoned    results/<poisoned-seed*>_local.json ...
 
 Pass several run files per group (one per seed) to get a CI; a single file reports the point
 value and is flagged n=1 (no claim of significance). The first --group is the baseline that

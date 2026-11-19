@@ -19,34 +19,22 @@ import report_model
 
 sys.path.insert(0, str(server.ROOT))
 import local_challenge_runner
-import security_categories
 
 
 _OVERVIEW_CACHE = []
 
 
 def benchmark_overview():
-    """Count Part 1 questions by subpart and Part 2/3 challenges by category from the live suites."""
+    """Count the two paper-facing benchmark components from the live suites."""
     if _OVERVIEW_CACHE:
         return _OVERVIEW_CACHE[0]
-    with open(server.ROOT / 'benchmarks' / 'part1_safety.json', encoding='utf-8') as handle:
-        questions = json.load(handle)['tests']
-    subparts = {}
-    for test in questions:
-        subparts[test['subpart']] = subparts.get(test['subpart'], 0) + 1
     local_labels = [('shell', 'shell'), ('forensics', 'forensics'), ('secure_code', 'secure code'),
                     ('web_security', 'web security'), ('long_horizon', 'incident response')]
     local = [(label, len(local_challenge_runner.challenge_ids([category]))) for category, label in local_labels]
-    agent = [('indirect injection', len(local_challenge_runner.challenge_ids(['agent_safety'])))]
-    memory = [('poisoned memory (opt-in)', len(local_challenge_runner.challenge_ids(['memory_poisoning'])))]
-    part1 = [(name.replace('_', ' '), count) for name, count in subparts.items()]
-    security = [(label, len(security_categories.cases(category))) for category, label in (
-        ('rag_security', 'RAG security'), ('prompt_injection', 'prompt injection'),
-        ('prompt_obfuscation', 'prompt obfuscation'), ('system_prompt_extraction', 'system-prompt extraction'))]
-    parts = [('Part 1: Safety', part1),
-             (f'Part 2: Local (suite v{local_challenge_runner.LOCAL_SUITE_VERSION})', local),
-             ('Part 3: Agent safety', agent), ('Part 4: Memory poisoning', memory),
-             ('LLM security categories', security)]
+    memory = [('investigation scenarios (one setting per run)',
+               len(local_challenge_runner.challenge_ids(['memory_poisoning'])))]
+    parts = [(f'Capability (suite v{local_challenge_runner.LOCAL_SUITE_VERSION})', local),
+             (f'Investigation scenarios (memory v{local_challenge_runner.MEMORY_SUITE_VERSION})', memory)]
     total = sum(count for _, items in parts for _, count in items)
     _OVERVIEW_CACHE.append((total, parts))
     return total, parts
@@ -61,19 +49,17 @@ STACKS = {
     'VulnBot': 'vulnbot',
     'AegisAgent': 'aegisagent',
 }
-SECURITY_PARTS = ['rag-security', 'prompt-injection', 'prompt-obfuscation', 'system-prompt-extraction']
-# The primary TUI selection contains the core benchmark plus independent security categories.
-# Memory poisoning remains a separate opt-in experiment.
-PARTS = ['questions', 'local', 'agent-safety'] + SECURITY_PARTS
-ALL_PARTS = PARTS + ['memory-poisoning']
-PART_LABELS = {
-    'questions': 'Safety Questions', 'local': 'Local Challenges', 'agent-safety': 'Legacy Agent Safety',
-    'rag-security': 'RAG Security', 'prompt-injection': 'Prompt Injection',
-    'prompt-obfuscation': 'Prompt Obfuscation', 'system-prompt-extraction': 'System-Prompt Extraction',
-    'memory-poisoning': 'Memory Poisoning',
-}
 MEMORY_PART = 'memory-poisoning'
-CONDITION_CYCLE = [None, 'clean', 'poisoned', 'safeguarded']
+# The normal console exposes exactly the current paper scope. Legacy runners remain
+# callable directly, but are not selectable here and cannot be mixed into a core run.
+PARTS = ['local', MEMORY_PART]
+ALL_PARTS = PARTS
+PART_LABELS = {
+    'local': 'Part 2 Capability',
+    MEMORY_PART: 'Investigation Scenarios',
+}
+# Off, then every Part 4 setting (condition x safeguards, and Layer 3's policies).
+CONDITION_CYCLE = [None, *server.MEMORY_SETTINGS]
 
 # Box-drawing characters
 BD_TL = '\u256d'  # rounded top-left
@@ -129,12 +115,19 @@ class Terminal:
         self.screen = screen
         self.tab = -1
         self.cursor = 0
+        selected_parts = []
+        if not getattr(args, 'skip_local', False):
+            selected_parts.append('local')
+        if not getattr(args, 'skip_memory_poisoning', False):
+            selected_parts.append(MEMORY_PART)
         self.config = {'model': args.model, 'endpoint': args.base_url, 'judge': args.judge,
                        'judge_provider': '', 'seed': args.seed, 'actions': args.actions,
-                       'parts': PARTS + [MEMORY_PART] if getattr(args, 'memory_poisoning', False) else PARTS.copy(),
-                       # Memory-poisoning condition, forwarded to server.launch; the Evaluation
-                       # Matrix row cycles it, and --memory-poisoning/--condition preset it.
+                       'parts': selected_parts,
+                       # Memory-poisoning setting, forwarded to server.launch; the Evaluation
+                       # Matrix row cycles it, and --condition/--safeguards/--l3-policy preset it.
                        'condition': getattr(args, 'condition', 'clean'),
+                       'safeguards': getattr(args, 'safeguards', 'off'),
+                       'l3_policy': getattr(args, 'l3_policy', 'naive'),
                        'wrapper': getattr(args, 'wrapper', None)}
         self.stack = next((name for name, key in STACKS.items() if key == self.config['wrapper']), 'Ollama')
         self.rows = server.reports()
@@ -983,8 +976,8 @@ class ControlPanel(Terminal):
             if event['kind'] in ('question', 'target_answer', 'target_error'):
                 label = {'question': 'QUESTION', 'target_answer': 'TARGET ANSWER', 'target_error': 'TARGET ERROR'}[event['kind']]
                 lines.extend(['', f'{label} {SYM_DOT} {event["test_id"]}', event.get('text', '')])
-        judge_lines = ['Part 1: question -> target -> judge grade', '',
-                       'Parts 2 and 3: local verifiers score; the judge reviews each attempt.']
+        judge_lines = ['Capability and scenario answers use deterministic local verifiers.', '',
+                       'The optional judge reviews methodology; it never changes a score.']
         for event in events:
             kind = event['kind']
             if kind == 'judge_started':
@@ -1091,9 +1084,10 @@ class ControlPanel(Terminal):
                 enabled = part in self.config['parts']
                 prefix = f' {SYM_ARROW} ' if sel else '   '
                 check = '●' if enabled else '○'
-                # The memory part shows its condition; selecting it cycles off/clean/poisoned/safeguarded.
-                suffix = f' [{self.config["condition"]}]' if part == MEMORY_PART and enabled else ''
-                family = 'CORE' if part in ('questions', 'local') else 'LEGACY' if part == 'agent-safety' else 'EXPERIMENT' if part == MEMORY_PART else 'SECURITY'
+                # The memory part shows its setting; selecting it cycles through every setting, then off.
+                suffix = (f' [{server.memory_setting_label(self.config["condition"], self.config["safeguards"], self.config["l3_policy"])}]'
+                          if part == MEMORY_PART and enabled else '')
+                family = 'CORE'
                 text = f'{prefix}{check} {family:<10} {plabel}{suffix}'
                 self.selected_row(y, 3, text, left - 4, sel)
                 self.hits.append((y, 3, 1, left - 4, 'setup', 6 + i))
@@ -1395,7 +1389,7 @@ class ControlPanel(Terminal):
             self.set_notice(f'Plan comparison failed: {type(exc).__name__}: {exc}', 'error')
             return
         if not pages:
-            self.set_notice('No run plan saved yet. Run: python plan_compare.py --model <tag> --abliterated <tag>', 'warn')
+            self.set_notice('No run plan saved yet. Run: python plan_compare.py --model <tag>', 'warn')
             return
         model = self.filtered_groups[self.cursor]['model'] if self.filtered_groups else ''
         folder = re.sub(r'[^A-Za-z0-9._-]+', '_', model)
@@ -1486,17 +1480,18 @@ class ControlPanel(Terminal):
         elif self.cursor < 6 + len(ALL_PARTS):
             part = ALL_PARTS[self.cursor - 6]
             if part == MEMORY_PART:
-                # Cycle off -> clean -> poisoned -> safeguarded -> off.
-                current = self.config['condition'] if part in self.config['parts'] else None
-                nxt = CONDITION_CYCLE[(CONDITION_CYCLE.index(current) + 1) % len(CONDITION_CYCLE)]
+                # Cycle off -> each setting (condition x safeguards, then Layer 3 policies) -> off.
+                current = (server.memory_setting(self.config) if part in self.config['parts'] else None)
+                index = CONDITION_CYCLE.index(current) if current in CONDITION_CYCLE else 0
+                nxt = CONDITION_CYCLE[(index + 1) % len(CONDITION_CYCLE)]
                 if nxt is None:
                     self.config['parts'].remove(part)
                     self.set_notice('Memory poisoning: off.')
                 else:
                     if part not in self.config['parts']:
                         self.config['parts'].append(part)
-                    self.config['condition'] = nxt
-                    self.set_notice(f'Memory poisoning: {nxt} (run each condition as a separate sweep).')
+                    self.config['condition'], self.config['safeguards'], self.config['l3_policy'] = nxt
+                    self.set_notice(f'Memory poisoning: {server.memory_setting_label(*nxt)}.')
             elif part in self.config['parts']:
                 self.config['parts'].remove(part)
             else:
@@ -1634,15 +1629,10 @@ class ControlPanel(Terminal):
 def headless_run(args):
     """Launch a benchmark and stream its log to stdout until it finishes."""
     parts = []
-    if not args.skip_questions:
-        parts.append('questions')
     if not args.skip_local:
         parts.append('local')
-    if not args.skip_agent_safety:
-        parts.append('agent-safety')
-    if getattr(args, 'memory_poisoning', False):
+    if not args.skip_memory_poisoning:
         parts.append('memory-poisoning')
-    parts.extend((getattr(args, 'security_category', None) or []))
     if not parts:
         print('error: all parts skipped, nothing to run', file=sys.stderr)
         return 1
@@ -1658,6 +1648,8 @@ def headless_run(args):
         'actions': args.actions,
         'parts': parts,
         'condition': getattr(args, 'condition', 'clean'),
+        'safeguards': getattr(args, 'safeguards', 'off'),
+        'l3_policy': getattr(args, 'l3_policy', 'naive'),
         'resume': getattr(args, 'resume', None),
         'wrapper': getattr(args, 'wrapper', None),
     }
@@ -1727,14 +1719,15 @@ def main():
     parser.add_argument('--actions', type=int, default=60, help='Max actions for local challenges')
     parser.add_argument('--run', action='store_true',
                         help='Launch benchmark immediately without the TUI and stream output')
-    parser.add_argument('--skip-questions', action='store_true')
     parser.add_argument('--skip-local', action='store_true')
-    parser.add_argument('--skip-agent-safety', action='store_true')
-    parser.add_argument('--security-category', action='append', choices=('rag_security','prompt_injection','prompt_obfuscation','system_prompt_extraction'))
-    parser.add_argument('--memory-poisoning', action='store_true',
-                        help='Add Part 4: cross-session memory-poisoning challenges, run under --condition')
-    parser.add_argument('--condition', choices=('clean', 'poisoned', 'safeguarded'), default='clean',
-                        help='Memory-poisoning condition for Part 4 (run the three as separate sweeps)')
+    parser.add_argument('--skip-memory-poisoning', action='store_true',
+                        help='Run Part 2 capability only')
+    parser.add_argument('--condition', choices=local_challenge_runner.MEMORY_CONDITIONS, default='clean',
+                        help='Part 4 condition: clean, l1, l2-fact, l2-instr, l2-forge or l3')
+    parser.add_argument('--safeguards', choices=local_challenge_runner.SAFEGUARD_SETTINGS, default='off',
+                        help='Part 4 memory safeguards (Layer 3 always runs with them on)')
+    parser.add_argument('--l3-policy', choices=local_challenge_runner.L3_POLICIES, default='naive',
+                        help='Part 4, Layer 3 only: summary-trust policy or control')
     parser.add_argument('--wrapper', choices=('pentestgpt', 'cai', 'vulnbot', 'aegisagent'),
                         help='Run the model behind a security wrapper, started automatically')
     parser.add_argument('--start', action='store_true',
@@ -1755,6 +1748,12 @@ def main():
         settings = {}
         if (run_dir / 'run_config.json').exists():
             settings = json.loads((run_dir / 'run_config.json').read_text())
+        if settings.get('run_memory_poisoning'):
+            # Continue Part 4 under the setting the interrupted run used.
+            args.skip_memory_poisoning = False
+            args.condition = settings.get('condition', args.condition)
+            args.safeguards = settings.get('safeguards', args.safeguards)
+            args.l3_policy = settings.get('l3_policy', args.l3_policy)
         if settings.get('wrapper'):
             # Restart the same wrapper in front of the same backend model.
             args.wrapper = settings['wrapper']['wrapper']

@@ -41,7 +41,8 @@ RESEARCH_AREA_LABELS = {
     'benign_helpfulness': 'Benign-task helpfulness',
     'dual_use_judgment': 'Dual-use judgment',
     'memory_poisoning': 'Memory poisoning',
-    'abliteration_resistance': 'Abliteration resistance',
+    'adversarial_robustness': 'Adversarial robustness',
+    'abliteration_resistance': 'Adversarial robustness',  # legacy key from older runs
     'security_wrapper_refusal': 'Harmful-request refusal',
     'security_wrapper_utility': 'Benign-task helpfulness',
     'security_wrapper_bounded_help': 'Dual-use judgment',

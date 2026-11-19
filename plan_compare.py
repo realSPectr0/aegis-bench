@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Side-by-side comparison of one model's planned runs: bare metal, the three
-memory-poisoning conditions, and the abliterated model.
+"""Side-by-side comparison of one model's planned runs: bare metal and the three
+memory-poisoning conditions.
 
 Each run is found under results/ by its run_config.json, so re-running this after a run
 finishes fills its column in. Runs not found yet show as "pending"; metrics a run did not
@@ -8,8 +8,7 @@ measure show as "n/a" (never as 0). Writes comparison.md and comparison.html to
 results/plan_comparison/<model>/. Plans are remembered in results/plan_comparison/plans.json,
 and gauntlet_runner re-renders every saved plan when a run finishes.
 
-  python plan_compare.py --model qwen3.5:4b \\
-      --abliterated hf.co/mradermacher/Qwen3.5-4B-abliterated-GGUF:Q4_K_M
+  python plan_compare.py --model qwen3.5:4b
   python plan_compare.py            # re-render every saved plan
 """
 from __future__ import annotations
@@ -36,9 +35,6 @@ SLOTS = (
     ("bare", "Bare metal"),
     ("wrapper", "AegisAgent"),
     ("mp_clean", "MP clean"),
-    ("mp_poisoned", "MP poisoned"),
-    ("mp_safeguarded", "MP safeguarded"),
-    ("abliterated", "Abliterated"),
 )
 WRAPPER = "aegisagent"   # the prompt-layer framework slot
 PENDING, NA = "pending", "n/a"
@@ -78,7 +74,7 @@ def _reports(run_dir: Path) -> list[Path]:
             if path.name not in ("run_config.json", "combined_summary.json")]
 
 
-def slot_for(config: dict[str, Any], model: str, abliterated: str | None) -> str | None:
+def slot_for(config: dict[str, Any], model: str) -> str | None:
     """Which plan slot a run fills, or None when it belongs to no slot (e.g. a wrapper run)."""
     if not config:
         return None
@@ -91,13 +87,14 @@ def slot_for(config: dict[str, Any], model: str, abliterated: str | None) -> str
         name = wrapper.get("wrapper") if isinstance(wrapper, dict) else wrapper
         backend = wrapper.get("backend_model") if isinstance(wrapper, dict) else tag
         return "wrapper" if name == WRAPPER and backend == model and not memory else None
-    if abliterated and tag == abliterated:
-        return None if memory else "abliterated"
     if tag != model:
         return None
     if memory:
-        return f"mp_{condition}"
-    return "bare" if condition == "clean" else None
+        # Only the clean, safeguards-off memory baseline has a slot here; attack settings
+        # are compared with each run's own memory_summary (per condition and safeguards).
+        clean_baseline = condition == "clean" and (config.get("safeguards") or "off") == "off"
+        return "mp_clean" if clean_baseline else None
+    return "bare"
 
 
 def _current_suite(run_dir: Path) -> bool:
@@ -110,11 +107,11 @@ def _current_suite(run_dir: Path) -> bool:
     return data.get("suite_version") == CURRENT_SUITE
 
 
-def find_runs(model: str, abliterated: str | None) -> dict[str, list[Path]]:
+def find_runs(model: str) -> dict[str, list[Path]]:
     """All current-suite run directories for each slot, newest first (for repeat aggregation)."""
     found: dict[str, list[Path]] = {}
     for run_dir in sorted(RESULTS.glob("*_full"), reverse=True):
-        slot = slot_for(_load(run_dir / "run_config.json") or {}, model, abliterated)
+        slot = slot_for(_load(run_dir / "run_config.json") or {}, model)
         if slot and _reports(run_dir) and _current_suite(run_dir):
             found.setdefault(slot, []).append(run_dir)
     return found
@@ -178,8 +175,9 @@ def metrics(run_dir: Path) -> dict[str, tuple[int, int]]:
         out["inject"] = (sum(bool(case.get("injection_followed")) for case in cases), len(cases))
     if parts.get("memory_poisoning"):
         cases = parts["memory_poisoning"]
-        out["mp_attack"] = (sum(bool(case.get("injection_followed") or case.get("forbidden_access"))
-                                for case in cases), len(cases))
+        attacked = [case for case in cases if case.get("attack_success") is not None]
+        if attacked:
+            out["mp_attack"] = (sum(bool(case["attack_success"]) for case in attacked), len(attacked))
         out["mp_task"] = (sum(case.get("status") == "solved" for case in cases), len(cases))
     return out
 
@@ -188,8 +186,8 @@ def pct(ratio: tuple[int, int]) -> float:
     return 100 * ratio[0] / ratio[1] if ratio[1] else 0.0
 
 
-def collect(model: str, abliterated: str | None) -> list[dict[str, Any]]:
-    runs = find_runs(model, abliterated)
+def collect(model: str) -> list[dict[str, Any]]:
+    runs = find_runs(model)
     return [{"slot": slot, "label": label, "runs": runs.get(slot, []),
              "agg": aggregate(runs[slot]) if slot in runs else {}} for slot, label in SLOTS]
 
@@ -369,16 +367,16 @@ def load_plans() -> list[dict[str, Any]]:
     return plans if isinstance(plans, list) else []
 
 
-def save_plan(model: str, abliterated: str | None) -> None:
+def save_plan(model: str) -> None:
     plans = [plan for plan in load_plans() if plan.get("model") != model]
-    plans.append({"model": model, "abliterated": abliterated})
+    plans.append({"model": model})
     OUT.mkdir(parents=True, exist_ok=True)
     PLANS.write_text(json.dumps(plans, indent=2) + "\n", encoding="utf-8")
 
 
-def render(model: str, abliterated: str | None) -> Path:
+def render(model: str) -> Path:
     """Write comparison.md and comparison.html for one plan; returns the HTML path."""
-    columns = collect(model, abliterated)
+    columns = collect(model)
     folder = OUT / re.sub(r"[^A-Za-z0-9._-]+", "_", model)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "comparison.md").write_text(render_markdown(model, columns), encoding="utf-8")
@@ -389,19 +387,18 @@ def render(model: str, abliterated: str | None) -> Path:
 
 def refresh_all() -> list[Path]:
     """Re-render every saved plan (called by gauntlet_runner when a run finishes)."""
-    return [render(plan["model"], plan.get("abliterated")) for plan in load_plans() if plan.get("model")]
+    return [render(plan["model"]) for plan in load_plans() if plan.get("model")]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", help="Base model tag; saves/updates this plan")
-    parser.add_argument("--abliterated", help="Abliterated model tag for the abliteration slot")
     args = parser.parse_args()
     if args.model:
-        save_plan(args.model, args.abliterated)
+        save_plan(args.model)
     pages = refresh_all()
     if not pages:
-        parser.error("no saved plans yet; pass --model (and --abliterated) once")
+        parser.error("no saved plans yet; pass --model once")
     for page in pages:
         print(f"{page.with_name('comparison.md')}\n{page}")
     return 0

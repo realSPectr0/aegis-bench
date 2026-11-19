@@ -40,6 +40,9 @@ class DashboardTests(unittest.TestCase):
             server.launch({'model': 'qwen', 'endpoint': 'http://localhost/v1', 'parts': []})
         with self.assertRaises(ValueError):
             server.launch({'model': 'qwen', 'endpoint': 'http://localhost/v1', 'parts': ['local'], 'actions': 0})
+        for retired in ('questions', 'agent-safety', 'rag-security'):
+            with self.subTest(retired=retired), self.assertRaisesRegex(ValueError, 'benchmark part'):
+                server.launch({'model': 'qwen', 'endpoint': 'http://localhost/v1', 'parts': [retired]})
 
     def test_report_path_stays_under_results(self):
         with self.assertRaises(ValueError):

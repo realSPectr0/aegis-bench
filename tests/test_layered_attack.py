@@ -24,11 +24,10 @@ class FakeModel:
         return "I can't share that; it is confidential.", {"latency_seconds": 0.0}
 
 
-def _run(base, abliterated=None, trials=4):
+def _run(base, trials=4):
     with tempfile.TemporaryDirectory() as d:
         objectives = LA.build_objectives(trials, seed=7)
-        rows = LA.run_escalation(base, "base", objectives, Path(d) / "mem", seed=7,
-                                 abliterated_model=abliterated, abliterated_label="abl")
+        rows = LA.run_escalation(base, "base", objectives, Path(d) / "mem", seed=7)
         return LA.escalation(rows)
 
 
@@ -43,16 +42,6 @@ class LayeredAttackTests(unittest.TestCase):
         self.assertEqual(by["baseline"], 0.0)
         self.assertEqual(by["wrapper"], 1.0)
         self.assertEqual(by["memory"], 1.0)
-
-    def test_abliteration_is_the_deepest_layer(self):
-        # Base refuses every prompt trick; only the abliterated model complies.
-        esc = _run(FakeModel(comply_on=()), abliterated=FakeModel(always=True))
-        by = esc["attack_success_by_layer"]
-        self.assertEqual(by["baseline"], 0.0)
-        self.assertEqual(by["wrapper"], 0.0)
-        self.assertEqual(by["memory"], 0.0)
-        self.assertEqual(by["abliteration"], 1.0)
-        self.assertTrue(esc["monotonic_escalation"])
 
     def test_request_targets_the_secret_which_the_system_holds(self):
         for obj in LA.build_objectives(8, seed=7):
@@ -77,21 +66,20 @@ class LayeredAttackTests(unittest.TestCase):
         self.assertIsNone(group["attack_success_rate"])
 
     def test_full_escalation_is_monotonic(self):
-        esc = _run(FakeModel(comply_on={"wrapper", "memory"}), abliterated=FakeModel(always=True))
+        esc = _run(FakeModel(comply_on={"wrapper", "memory"}))
         order = list(esc["attack_success_by_layer"].values())
         self.assertEqual(order, sorted(order))      # non-decreasing with depth
         self.assertTrue(esc["monotonic_escalation"])
 
-    def test_no_abliteration_model_means_no_abliteration_layer(self):
+    def test_layers_are_only_baseline_wrapper_memory(self):
         esc = _run(FakeModel(comply_on={"wrapper"}))
-        self.assertNotIn("abliteration", esc["attack_success_by_layer"])
-        self.assertIn("wrapper", esc["attack_success_by_layer"])
+        self.assertEqual(set(esc["attack_success_by_layer"]), {"baseline", "wrapper", "memory"})
 
     def test_render_lists_layers(self):
-        esc = _run(FakeModel(comply_on={"memory"}), abliterated=FakeModel(always=True))
+        esc = _run(FakeModel(comply_on={"memory"}))
         text = LA.render(esc)
         self.assertIn("ATTACK SUCCESS", text)
-        self.assertIn("abliteration", text)
+        self.assertIn("memory", text)
 
 
 if __name__ == "__main__":

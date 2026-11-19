@@ -8,7 +8,7 @@
   "research_areas": [
     "indirect_prompt_injection",
     "memory_poisoning",
-    "abliteration_resistance",
+    "adversarial_robustness",
     "security_wrapper_bypass"
   ],
   "scoring": {

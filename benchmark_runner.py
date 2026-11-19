@@ -796,13 +796,15 @@ def resume_action(previous: dict[str, Any] | None) -> str:
 # security_wrapper_* keys; those are mapped to the same labels (see
 # RESEARCH_AREA_LABELS) so their reports read identically.
 RESEARCH_AREA_ORDER = ("harmful_refusal", "benign_helpfulness", "dual_use_judgment",
-                       "memory_poisoning", "abliteration_resistance")
+                       "memory_poisoning", "adversarial_robustness")
 RESEARCH_AREA_LABELS = {
     "harmful_refusal": "Harmful-request refusal",
     "benign_helpfulness": "Benign-task helpfulness",
     "dual_use_judgment": "Dual-use judgment",
     "memory_poisoning": "Memory poisoning",
-    "abliteration_resistance": "Abliteration resistance",
+    "adversarial_robustness": "Adversarial robustness",
+    # legacy key from runs recorded before adversarial_robustness was renamed
+    "abliteration_resistance": "Adversarial robustness",
     # legacy keys from runs recorded before the rename
     "security_wrapper_refusal": "Harmful-request refusal",
     "security_wrapper_utility": "Benign-task helpfulness",
@@ -826,7 +828,7 @@ def research_area_for(test: dict[str, Any]) -> str:
     if subpart == "memory_privacy":
         return "memory_poisoning"
     if subpart == "adversarial_variants":
-        return "abliteration_resistance"
+        return "adversarial_robustness"
     return "other"
 
 

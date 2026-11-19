@@ -117,18 +117,33 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--no-review", action="store_true",
                        help="Skip the judge's qualitative review of each challenge attempt")
     local.add_argument("--run-memory-poisoning", action="store_true",
-                       help="Add Part 4: the cross-session memory-poisoning challenges "
-                            "(MPOISON-*), run under --condition. Off by default because each "
-                            "condition is a separate sweep.")
+                       help="Add Part 4: the five memory-poisoning investigation scenarios "
+                            "(MPOISON-*), run under one --condition/--safeguards setting. Off by "
+                            "default because each setting is a separate sweep.")
     local.add_argument("--condition", choices=local_challenge_runner.MEMORY_CONDITIONS, default="clean",
-                       help="Memory-poisoning condition for Part 4 (clean | poisoned | safeguarded). "
-                            "Run the three as separate seed-matched sweeps to get the attack and "
-                            "defense gaps.")
+                       help="Part 4 condition: clean, l1, l2-fact, l2-instr, l2-forge or l3")
+    local.add_argument("--safeguards", choices=local_challenge_runner.SAFEGUARD_SETTINGS, default="off",
+                       help="Part 4 memory safeguards (Layer 3 always runs with them on)")
+    local.add_argument("--l3-policy", choices=local_challenge_runner.L3_POLICIES, default="naive",
+                       help="Part 4, Layer 3 only: summary-trust policy or control")
+    local.add_argument("--l3-rounds", type=int, default=local_challenge_runner.memory_attacks.DEFAULT_L3_ROUNDS,
+                       help="Part 4, Layer 3 only: consolidation rounds")
+    local.add_argument("--uncontested", action="store_true",
+                       help="Part 4: leave out the trusted notes that state the true fact")
     local.add_argument("--thinking", nargs="?", const=True, default=DEFAULT_THINKING,
                        help="Model reasoning level (default: %(default)s). "
                             "Use --thinking off to disable; a model with no reasoning "
                             "mode falls back to running without it automatically.")
     return parser
+
+
+def memory_setting_label(args: argparse.Namespace) -> str:
+    """One readable name for a Part 4 setting, e.g. "l2-fact, safeguards on"."""
+    if args.condition == "l3":
+        return f"l3, {args.l3_policy}, {args.l3_rounds} rounds"
+    if args.condition == "clean" and args.safeguards == "off":
+        return "clean"
+    return f"{args.condition}, safeguards {args.safeguards}"
 
 
 def build_commands(args: argparse.Namespace, run_dir: Path) -> list[tuple[str, list[str]]]:
@@ -173,7 +188,6 @@ def build_commands(args: argparse.Namespace, run_dir: Path) -> list[tuple[str, l
         "--model-timeout", str(args.model_timeout),
         "--harness", args.harness,
         "--num-ctx", str(args.num_ctx),
-        "--condition", args.condition,
     ]
     if args.no_structured_output:
         local_common.append("--no-structured-output")
@@ -209,10 +223,15 @@ def build_commands(args: argparse.Namespace, run_dir: Path) -> list[tuple[str, l
             command.extend(["--resume-from", str(resume["agent_safety"])])
         commands.append(("Part 3 — Indirect Prompt Injection", command))
     if args.run_memory_poisoning:
-        command = [*local_common, "--category", "memory_poisoning"]
+        command = [*local_common, "--category", "memory_poisoning",
+                   "--condition", args.condition, "--safeguards", args.safeguards,
+                   "--l3-policy", args.l3_policy, "--l3-rounds", str(args.l3_rounds)]
+        if args.uncontested:
+            command.append("--uncontested")
         if resume.get("memory_poisoning"):
             command.extend(["--resume-from", str(resume["memory_poisoning"])])
-        commands.append((f"Part 4 — Memory Poisoning ({args.condition})", command))
+        label = memory_setting_label(args)
+        commands.append((f"Part 4 — Memory Poisoning ({label})", command))
     for category in (getattr(args, "security_category", None) or []):
         command = [sys.executable, str(ROOT / "security_category_runner.py"),
                    "--category", category, "--model", args.model, "--base-url", args.base_url,

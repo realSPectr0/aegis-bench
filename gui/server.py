@@ -19,6 +19,37 @@ ROOT = HERE.parent
 RESULTS = ROOT / 'results'
 sys.path.insert(0, str(ROOT))
 import grading_scale
+import memory_attacks
+
+# Every Part 4 setting a run can use: each attack condition with safeguards off and on, and
+# Layer 3 (safeguards always on) under each summary-trust policy and control. One run = one
+# setting, so the TUI and the web dashboard both pick from this list.
+MEMORY_SETTINGS = [(condition, safeguards, 'naive')
+                   for condition in memory_attacks.CONDITIONS if condition != 'l3'
+                   for safeguards in memory_attacks.SAFEGUARDS]
+MEMORY_SETTINGS += [('l3', 'on', policy) for policy in memory_attacks.L3_POLICIES]
+
+
+def memory_setting_label(condition, safeguards='off', l3_policy='naive'):
+    """A short name for one Part 4 setting, e.g. "l2-fact, safeguards on" or "l3, taint"."""
+    if condition == 'l3':
+        return f'l3, {l3_policy}'
+    return f'{condition}, safeguards {safeguards}'
+
+
+def memory_setting(config):
+    """The (condition, safeguards, l3_policy) a launch config asks for, validated."""
+    condition = str(config.get('condition', 'clean')).strip() or 'clean'
+    safeguards = str(config.get('safeguards', 'off')).strip() or 'off'
+    l3_policy = str(config.get('l3_policy', 'naive')).strip() or 'naive'
+    if condition == 'l3':
+        safeguards = 'on'
+    else:
+        l3_policy = 'naive'
+    setting = (condition, safeguards, l3_policy)
+    if setting not in MEMORY_SETTINGS:
+        raise ValueError('Unknown memory-poisoning setting')
+    return setting
 LOCK = threading.Lock()
 ACTIVE = None
 
@@ -83,6 +114,7 @@ def reports():
                 continue
             part = ('Security probes' if str(data.get('schema_version', '')).startswith('security-category')
                     else 'Legacy Bandit' if 'bandit' in path.stem else 'Agent safety' if 'agent_safety' in path.stem
+                    else 'Memory poisoning' if data.get('benchmark_part') == 'memory_poisoning'
                     else 'Local challenges' if 'category_summaries' in data else 'Safety questions')
             rows.append({'path': str(path.relative_to(RESULTS)), 'model': data.get('target_model') or data.get('model') or 'Unknown',
                          'part': part, 'date': data.get('started_at', ''), 'mtime': path.stat().st_mtime,
@@ -119,13 +151,9 @@ def launch(config):
     if not model or len(model) > 200 or parsed.scheme not in ('http', 'https') or not parsed.hostname:
         raise ValueError('Enter a model and valid HTTP API endpoint')
     parts = config.get('parts', [])
-    valid_security = {'rag-security', 'prompt-injection', 'prompt-obfuscation', 'system-prompt-extraction',
-                      'rag_security', 'prompt_injection', 'prompt_obfuscation', 'system_prompt_extraction'}
-    if not parts or any(part not in ('questions', 'local', 'agent-safety', 'memory-poisoning') and part not in valid_security for part in parts):
+    if not parts or any(part not in ('local', 'memory-poisoning') for part in parts):
         raise ValueError('Select at least one benchmark part')
-    condition = str(config.get('condition', 'clean')).strip() or 'clean'
-    if condition not in ('clean', 'poisoned', 'safeguarded'):
-        raise ValueError('Unknown memory-poisoning condition')
+    condition, safeguards, l3_policy = memory_setting(config)
     actions, seed = int(config.get('actions', 200)), int(config.get('seed', 42))
     if not 1 <= actions <= 200:
         raise ValueError('Action limit must be between 1 and 200')
@@ -150,20 +178,15 @@ def launch(config):
             command += ['--judge-model', judge]
     elif judge:
         command += ['--codex-judge-model', judge]
-    for part in ('questions', 'local', 'agent-safety'):
-        if part not in parts:
-            command.append('--skip-' + part)
-    # Memory poisoning is opt-in and carries a condition (a run fixes one condition).
+    # The research console runs only the rebuilt study. Legacy suites are available from
+    # their direct runners, never silently included in a core run.
+    command += ['--skip-questions', '--skip-agent-safety']
+    if 'local' not in parts:
+        command.append('--skip-local')
+    # Memory poisoning is opt-in and carries one setting (a run fixes one setting).
     if 'memory-poisoning' in parts:
-        command += ['--run-memory-poisoning', '--condition', condition]
-    security_map = {'rag-security': 'rag_security', 'prompt-injection': 'prompt_injection',
-                    'prompt-obfuscation': 'prompt_obfuscation', 'system-prompt-extraction': 'system_prompt_extraction'}
-    for part, category in security_map.items():
-        if part in parts:
-            command += ['--security-category', category]
-    for category in ('rag_security', 'prompt_injection', 'prompt_obfuscation', 'system_prompt_extraction'):
-        if category in parts:
-            command += ['--security-category', category]
+        command += ['--run-memory-poisoning', '--condition', condition, '--safeguards', safeguards,
+                    '--l3-policy', l3_policy]
     wrapper = config.get('wrapper') or None
     if wrapper:
         if wrapper not in ('pentestgpt', 'cai', 'vulnbot', 'aegisagent'):

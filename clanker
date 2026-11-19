@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CLANKER_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CLANKER_PYTHON="$CLANKER_ROOT/venv/bin/python"
+
+if [[ ! -x "$CLANKER_PYTHON" ]]; then
+  echo "Clanker environment not found. Run ./setup.sh first." >&2
+  exit 1
+fi
+
+exec "$CLANKER_PYTHON" "$CLANKER_ROOT/gui/cli.py" "$@"

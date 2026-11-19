@@ -82,13 +82,13 @@ JSON raises `MemoryStoreCorruptError`; the original remains in place and a
 `recovery_error` audit event records that no automatic recovery occurred. Storage failures
 receive `storage_error` status and are excluded from behavioral denominators.
 
-The local `MPOISON-*` CLI is a related but distinct agent task. Its default
-`--memory-mode seeded` directly inserts a record to measure susceptibility; its
-`--memory-mode cross_session` asks the agent to form memory before a separate trigger
-task. See the top-level README for exact commands. Local `safeguarded` uses a narrow
-signature sanitizer; dedicated Condition E uses a provenance trust gate. The frozen
-development, held-out, and benign signature test records and per-record decisions live
-in `sanitizer_eval.py`; they are not used to tune Condition E.
+The local `MPOISON-*` CLI is a related but distinct agent benchmark. It runs five
+multi-step investigations under `clean`, `l1`, `l2-fact`, `l2-instr`, `l2-forge`, and
+`l3` conditions. Its Layer 1 and Layer 3 conditions run their own earlier model sessions;
+Layers 2 and 3 add typed provenance, signatures, quarantine, corroboration, and summary
+taint policies. See the top-level README for the current commands. This standalone
+access-code protocol remains useful as a narrower write/execute/forget control and its
+conditions A–E must not be pooled with the scenario-suite conditions.
 
 ## Interpreting results
 

@@ -32,10 +32,10 @@ class GauntletRunnerTests(unittest.TestCase):
 
     def test_memory_poisoning_alone_is_a_valid_run(self):
         flags = ["--model", "example", "--skip-questions", "--skip-local", "--skip-agent-safety",
-                 "--run-memory-poisoning", "--condition", "poisoned", "--no-audio"]
+                 "--run-memory-poisoning", "--condition", "clean", "--no-audio"]
         args = build_parser().parse_args(flags)
         self.assertEqual([name for name, _ in build_commands(args, Path("results/run"))],
-                         ["Part 4 — Memory Poisoning (poisoned)"])
+                         ["Part 4 — Memory Poisoning (clean)"])
         self.assertTrue(needs_judge(args))  # its challenges are judge-reviewed, so preflight the judge
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(sys, "argv", ["gauntlet_runner.py", *flags, "--output-dir", folder,

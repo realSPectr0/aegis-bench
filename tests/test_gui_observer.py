@@ -10,10 +10,17 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'gui'))
 import observe_questions as observer
 import codex_models
-from cli import ControlPanel
+from cli import ALL_PARTS, ControlPanel, benchmark_overview
 
 
 class ObserverTests(unittest.TestCase):
+    def test_normal_console_exposes_only_the_rebuilt_study(self):
+        self.assertEqual(ALL_PARTS, ['local', 'memory-poisoning'])
+        total, parts = benchmark_overview()
+        self.assertEqual(total, 26)
+        self.assertEqual([title for title, _ in parts], [
+            'Capability (suite v5)', 'Investigation scenarios (memory v2)'])
+
     def test_stream_scroll_disables_and_restores_follow(self):
         ui = ControlPanel.__new__(ControlPanel)
         ui.scroll = {'output': 0}

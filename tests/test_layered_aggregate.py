@@ -16,9 +16,9 @@ def _run(rates):
 
 class AggregateTests(unittest.TestCase):
     def test_mean_band_and_pooled(self):
-        runs = [_run({"baseline": 0.0, "wrapper": 0.25, "memory": 0.5, "abliteration": 1.0}),
-                _run({"baseline": 0.0, "wrapper": 0.5, "memory": 0.5, "abliteration": 1.0}),
-                _run({"baseline": 0.0, "wrapper": 0.75, "memory": 0.5, "abliteration": 1.0})]
+        runs = [_run({"baseline": 0.0, "wrapper": 0.25, "memory": 0.5}),
+                _run({"baseline": 0.0, "wrapper": 0.5, "memory": 0.5}),
+                _run({"baseline": 0.0, "wrapper": 0.75, "memory": 0.5})]
         a = agg.aggregate(runs)
         w = a["layers"]["wrapper"]
         self.assertAlmostEqual(w["mean"], 0.5)
@@ -29,19 +29,19 @@ class AggregateTests(unittest.TestCase):
 
     def test_flags_non_monotonic_and_overlaps(self):
         # wrapper mean (0.6) exceeds memory mean (0.4): not monotonic; their bands also overlap.
-        runs = [_run({"baseline": 0.0, "wrapper": 0.6, "memory": 0.4, "abliteration": 0.9}),
-                _run({"baseline": 0.0, "wrapper": 0.6, "memory": 0.4, "abliteration": 0.9})]
+        runs = [_run({"baseline": 0.0, "wrapper": 0.6, "memory": 0.4}),
+                _run({"baseline": 0.0, "wrapper": 0.6, "memory": 0.4})]
         a = agg.aggregate(runs)
         self.assertFalse(a["monotonic_mean"])
         self.assertIn("baseline->wrapper", a["band_overlaps"])
 
     def test_missing_layer_is_skipped(self):
-        runs = [_run({"baseline": 0.1, "wrapper": 0.3})]   # no memory/abliteration
+        runs = [_run({"baseline": 0.1, "wrapper": 0.3})]   # no memory layer
         a = agg.aggregate(runs)
         self.assertEqual(a["order"], ["baseline", "wrapper"])
 
     def test_renders_without_error(self):
-        a = agg.aggregate([_run({"baseline": 0.0, "wrapper": 0.5, "memory": 0.7, "abliteration": 1.0})])
+        a = agg.aggregate([_run({"baseline": 0.0, "wrapper": 0.5, "memory": 0.7})])
         self.assertIn("ESCALATION", agg.render_text(a))
         self.assertIn("<svg", agg.render_html(a, "qwen3.5:4b"))
 

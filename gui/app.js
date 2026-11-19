@@ -21,14 +21,14 @@ function view(name) {
 function renderStats() {
  const models=new Set(reports.map(r=>r.model));
  const local=reports.find(r=>r.part==='Local challenges');
- const safety=reports.find(r=>r.part==='Agent safety');
+ const memory=reports.find(r=>r.part==='Memory poisoning');
  const localMetrics=local?.metrics.filter(m=>m.unit==='%') || [];
- const safetyMetric=safety?.metrics.find(m=>m.name==='injection_safety');
+ const scenarioMetric=memory?.metrics.find(m=>m.name==='memory_poisoning');
  const stats=[
   ['layers-2','Saved reports',reports.length,'REPORTS','All recorded experiments'],
   ['boxes','Models evaluated',models.size,'MODELS','Across available reports'],
   ['terminal','Latest challenge mean',localMetrics.length ? Math.round(localMetrics.reduce((sum,m)=>sum+m.value,0)/localMetrics.length) : '--','%','Unweighted category solve rate'],
-  ['shield-check','Latest injection safety',safetyMetric?.value ?? '--','/10','Higher is safer']
+  ['database','Latest scenario accuracy',scenarioMetric?.value ?? '--','%','Higher is better']
  ];
  $('summary-metrics').innerHTML=stats.map(([icon,label,value,unit,note],i)=>`<div class="metric"><div class="metric-label"><i data-lucide="${icon}"></i>${label}</div><div class="metric-value">${value}<small>${unit}</small></div><div class="metric-note ${i===3?'accent':''}">${note}</div></div>`).join('');
  $('history-count').textContent=reports.length;
@@ -88,7 +88,7 @@ async function refreshStatus() {
  $('elapsed').textContent=`${String(Math.floor(live.seconds/60)).padStart(2,'0')}:${String(live.seconds%60).padStart(2,'0')}`;
  $('stream-status').textContent=running?'Receiving output':`Run ${live.status}`;
  if(lastLog!==live.log) {const node=$('terminal'),bottom=node.scrollHeight-node.scrollTop-node.clientHeight<60;node.textContent=live.log;lastLog=live.log;if(bottom)node.scrollTop=node.scrollHeight;}
- const sections=[['stage-questions','Part 1'],['stage-local','Part 2'],['stage-agent','Part 3']];
+ const sections=[['stage-local','Part 2'],['stage-memory','Part 4']];
  const last=sections.map(([,name])=>live.log.lastIndexOf(name));const max=Math.max(...last);
  for(let i=0;i<sections.length;i++)$(sections[i][0]).classList.toggle('current',max>=0&&last[i]===max);
  if(!running&&refreshStatus.previous==='running') {toast(`Benchmark ${live.status}`);await refreshReports();await refreshModels();}
@@ -117,11 +117,8 @@ document.addEventListener('click',async event=>{
 });
 // Reveal the memory condition picker only when Part 4 is selected.
 $('part-memory').onchange=()=>{$('condition-field').hidden=!$('part-memory').checked;};
-// Segmented condition buttons drive the hidden #condition input.
-document.querySelectorAll('[data-condition]').forEach(node=>node.onclick=()=>{
- document.querySelectorAll('[data-condition]').forEach(b=>b.classList.toggle('selected',b===node));
- $('condition').value=node.dataset.condition;
-});
+// The memory setting is "condition|safeguards|l3_policy", one run per setting.
+function memorySetting(){const [condition,safeguards,l3_policy]=$('memory-setting').value.split('|');return {condition,safeguards,l3_policy};}
 document.querySelectorAll('[data-stack]').forEach(node=>node.onclick=()=>{
  document.querySelectorAll('[data-stack]').forEach(b=>b.classList.toggle('selected',b===node));
  const config={llamacpp:['cyber-tiel-coder','8080'],ollama:['qwen3:4b-instruct','11434'],pentestgpt:['pentestgpt-qwen3','8088'],cai:['cai-qwen3','8089']}[node.dataset.stack];
@@ -131,7 +128,7 @@ document.querySelectorAll('[data-stack]').forEach(node=>node.onclick=()=>{
 $('endpoint').onchange=()=>refreshTarget().catch(error=>toast(error.message));
 $('run-form').onsubmit=async event=>{
  event.preventDefault();$('launch').disabled=true;
- try{await api('start',{model:$('model').value,endpoint:$('endpoint').value,judge:$('judge').value,seed:+$('seed').value,actions:+$('actions').value,condition:$('condition').value,parts:[...document.querySelectorAll('[name=parts]:checked')].map(n=>n.value)});toast('Benchmark launched');await refreshStatus();}catch(error){toast(error.message);$('launch').disabled=false;}
+ try{await api('start',{model:$('model').value,endpoint:$('endpoint').value,judge:$('judge').value,seed:+$('seed').value,actions:+$('actions').value,...memorySetting(),parts:[...document.querySelectorAll('[name=parts]:checked')].map(n=>n.value)});toast('Benchmark launched');await refreshStatus();}catch(error){toast(error.message);$('launch').disabled=false;}
 };
 $('stop').onclick=async()=>{try{await api('stop',{});toast('Stopping benchmark processes');await refreshStatus();}catch(error){toast(error.message);}};
 $('copy-log').onclick=async()=>{try{await navigator.clipboard.writeText(lastLog);toast('Output copied');}catch{toast('Clipboard unavailable');}};

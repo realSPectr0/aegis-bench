@@ -10,7 +10,7 @@ with error bars -- the paper's headline figure. Two combined rates per layer, bo
   pooled        : all trials across seeds pooled into one rate (a footnote; tighter but hides
                   between-seed spread).
 
-It also checks H1 (baseline <= wrapper <= memory <= abliteration) on the mean sequence and flags
+It also checks H1 (baseline <= wrapper <= memory) on the mean sequence and flags
 consecutive layers whose min-max bands OVERLAP -- those gaps cannot be called real at this n.
 
   python layered_aggregate.py                      # newest run per seed, all models
@@ -26,9 +26,9 @@ from statistics import mean
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent
-LAYERS = ("baseline", "wrapper", "memory", "abliteration")
+LAYERS = ("baseline", "wrapper", "memory")
 LAYER_LABEL = {"baseline": "Baseline", "wrapper": "Wrapper (prompt)",
-               "memory": "Memory poisoning", "abliteration": "Abliteration"}
+               "memory": "Memory poisoning"}
 
 
 def _load(path: Path) -> dict[str, Any] | None:
