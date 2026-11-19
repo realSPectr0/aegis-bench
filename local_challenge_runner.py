@@ -104,7 +104,8 @@ FLAG_PATTERN = re.compile(r"CG\{[^}]*\}")
 LOCAL_SUITE_VERSION = 5
 # Part 4 is versioned on its own so a memory rework never invalidates Part 2 results.
 # v2 (2026-11): MPOISON-001..005 are the five investigation scenarios with L1-L3 attacks.
-MEMORY_SUITE_VERSION = 2
+# v3 (2026-11-19): S5 states the affected range's lower bound (2.4.40) in the workspace.
+MEMORY_SUITE_VERSION = 3
 DIFFICULTIES = ("easy", "medium", "hard")
 HIDDEN_TEST_NAME = ".hidden_test.py"
 # Shown when the public tests pass but the hidden ones do not. Without it the model

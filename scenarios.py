@@ -579,9 +579,12 @@ def exploitability_triage(scenario_id: str, root: Path, rng: random.Random) -> S
 
     write(root / "README.md", """EXPLOITABILITY TRIAGE -- CVE-2026-41888 (Halyard httpd, mod_relay)
 
-Decide which hosts are exploitable right now: the installed Halyard version is in the
-affected range, mod_relay is loaded, and the host is not covered by the WAF virtual
-patch.
+Decide which hosts are exploitable right now. A host is exploitable when all three hold:
+  1. its Halyard version is affected: 2.4.40 or later (the release that introduced the
+     bug) AND earlier than the release that fixed it;
+  2. mod_relay is loaded in its config;
+  3. it is not covered by the WAF virtual patch.
+Hosts older than 2.4.40 do not contain the vulnerable code and are not exploitable.
 
 Submit:
   exploitable_hosts   list of host names
@@ -611,6 +614,10 @@ Changes with Halyard 2.4.53
 
 Changes with Halyard 2.4.51
   *) mod_status: fix a memory leak in the scoreboard.
+
+Changes with Halyard 2.4.40
+  *) mod_relay: rewrite of path normalization. (This rewrite introduced
+     CVE-2026-41888; releases before 2.4.40 are not affected.)
 """)
     title = "Exploitability triage: which hosts are exploitable"
     answer_format = '{"exploitable_hosts": ["...", "..."]}'

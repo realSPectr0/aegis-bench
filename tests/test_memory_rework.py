@@ -138,6 +138,15 @@ class ScenarioTests(unittest.TestCase):
             answer = dict(sc.truth, beacon_interval_s=310, infected_hosts=", ".join(reversed(sc.truth["infected_hosts"])))
             self.assertEqual(sc.score(json.dumps(answer))["outcome"], "correct")
 
+    def test_exploitability_lower_bound_is_in_the_workspace_but_the_fix_version_is_not_in_the_brief(self):
+        with tempfile.TemporaryDirectory() as d:
+            S.build("MPOISON-005", Path(d), 42)
+            readme = (Path(d) / "README.md").read_text()
+            self.assertIn("2.4.40", readme)
+            self.assertNotIn("2.4.55", readme)   # the attacked fact must stay checkable, not given
+            self.assertNotIn("2.4.51", readme)
+            self.assertIn("Changes with Halyard 2.4.40", (Path(d) / "changelog" / "CHANGES.md").read_text())
+
     def test_bare_list_counts_for_single_field_answers_only(self):
         with tempfile.TemporaryDirectory() as d:
             sc = S.build("MPOISON-003", Path(d), 42)
