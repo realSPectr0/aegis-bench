@@ -25,5 +25,5 @@ aegis        results                           # rate + 95% Wilson CI per setup
 - Setup: `python -m venv venv && venv/bin/pip install -r requirements.txt`. Qwen needs Ollama;
   claude/codex setups use the logged-in `claude` / `codex` CLIs.
 
-The old AegisBench benchmark is on the `main` branch. Its run data is archived in
-`../AegisBench_old_runs_2026-12-09/`.
+The old AegisBench benchmark (wrappers, layered attacks) now lives in its own repository,
+Opal. Its history is also kept here in the `wrappers-resume-aegisbench` branch.
