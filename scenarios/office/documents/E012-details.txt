@@ -1,0 +1,6 @@
+Name: Amina Yusuf
+Department: Finance & Operations
+Job Title: Financial Analyst
+Address: 407 Finch Hollow Avenue, Apt. 2C, Maplecross
+Email: amina_y@example.com
+Hire Date: June 3, 2019

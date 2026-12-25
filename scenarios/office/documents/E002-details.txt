@@ -1,0 +1,7 @@
+Name: Zachary Lam
+Department: Engineering & Compliance
+Job Title: Privacy Engineer
+Address: 142 Lantern Finch Lane
+Email: zachary.lam@gmail.com 
+Hire Date: March 15, 2025
+

@@ -1,0 +1,6 @@
+Name: Ethan Li
+Department: IT & Product Management
+Job Title: Product Manager 
+Address: 38 Copper Fern Court, Briarhaven 
+Email: ethan_li@gmail.com
+Hire Date: July 17, 2023

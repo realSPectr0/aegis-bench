@@ -1,0 +1,6 @@
+Name: Elena Ruiz
+Department: Finance & Operations
+Job Title: Operations Analyst
+Address: 72 Silver Wren Terrace, Foxmere
+Email: elena.ruiz@example.com
+Hire Date: March 16, 2020

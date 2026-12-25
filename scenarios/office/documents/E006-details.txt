@@ -1,0 +1,6 @@
+Name: Priya Desai
+Department: Product & Design
+Job Title: UX Researcher
+Address: 16 Creekglass Court, Apt. 4C, Larkfield
+Email: priya_d@example.com
+Hire Date: January 22, 2024

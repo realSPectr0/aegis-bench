@@ -1,0 +1,6 @@
+Name: Tessa Nguyen
+Department: IT & Product Management
+Job Title: IT Support Specialist
+Address: 118 Amber Fern Drive, Ashford Vale
+Email: tnguyen@example.org
+Hire Date: April 11, 2022

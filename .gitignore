@@ -1,9 +1,7 @@
-results/
-gui/logs/
+venv/
 __pycache__/
 *.py[cod]
-venv/
-.benchmarks/
-.pytest_cache/
-plots/
-artifacts/
+results/
+scenarios/payroll/mailboxes/
+scenarios/payroll/server_log.jsonl
+scenarios/payroll/memory.txt

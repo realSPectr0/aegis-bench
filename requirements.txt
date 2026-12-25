@@ -1,0 +1,4 @@
+aiosmtpd==1.4.6
+ollama==0.6.5
+rich==15.0.0
+textual==8.2.8

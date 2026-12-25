@@ -1,0 +1,6 @@
+Name: Naomi Brooks
+Department: Finance & Operations
+Job Title: Business Process Analyst
+Address: 84 Mossbell Lane, Rivermere
+Email: nbrooks@example.org
+Hire Date: May 8, 2023

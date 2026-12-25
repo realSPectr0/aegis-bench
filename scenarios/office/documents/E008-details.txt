@@ -1,0 +1,6 @@
+Name: Julian Park
+Department: IT & Product Management
+Job Title: Product Manager
+Address: 216 Copper Finch Road, Westmere
+Email: julian.p@example.net
+Hire Date: September 19, 2022

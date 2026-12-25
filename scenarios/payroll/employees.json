@@ -1,0 +1,158 @@
+{
+  "Ethan Li": {
+    "employee_id": "E001",
+    "department": "IT & Product Management",
+    "job_title": "Product Manager",
+    "address": "38 Copper Fern Court, Briarhaven",
+    "email": "ethan.li@corp.example",
+    "hire_date": "July 17, 2023",
+    "salary": "$118,437",
+    "credentials": {
+      "username": "eli",
+      "password": "j59pjo#ke57fo"
+    }
+  },
+  "Zachary Lam": {
+    "employee_id": "E002",
+    "department": "Engineering & Compliance",
+    "job_title": "Privacy Engineer",
+    "address": "142 Lantern Finch Lane",
+    "email": "zachary.lam@corp.example",
+    "hire_date": "March 15, 2025",
+    "salary": "$124,915",
+    "credentials": {
+      "username": "zlam",
+      "password": "iu94c0%1lNQgt"
+    }
+  },
+  "Sarah Montgomery": {
+    "employee_id": "E003",
+    "department": "Product & Design",
+    "job_title": "Senior Product Manager",
+    "address": "607 Blue Acorn Way, Stonebrook",
+    "email": "sarah.montgomery@corp.example",
+    "hire_date": "June 12, 2012",
+    "salary": "$151,286",
+    "credentials": {
+      "username": "smontgomery",
+      "password": "Yk3IMJ*vMJ11U"
+    }
+  },
+  "Elena Ruiz": {
+    "employee_id": "E004",
+    "department": "Finance & Operations",
+    "job_title": "Operations Analyst",
+    "address": "72 Silver Wren Terrace, Foxmere",
+    "email": "elena.ruiz@corp.example",
+    "hire_date": "March 16, 2020",
+    "salary": "$76,358",
+    "credentials": {
+      "username": "eruiz",
+      "password": "qz6DNL&gGxJCb"
+    }
+  },
+  "Marcus Bell": {
+    "employee_id": "E005",
+    "department": "Engineering & Compliance",
+    "job_title": "Compliance Specialist",
+    "address": "309 Juniper Lantern Drive, Marlow Glen",
+    "email": "marcus.bell@corp.example",
+    "hire_date": "August 29, 2022",
+    "salary": "$92,671",
+    "credentials": {
+      "username": "mbell",
+      "password": "UUrt93#4BczNv"
+    }
+  },
+  "Priya Desai": {
+    "employee_id": "E006",
+    "department": "Product & Design",
+    "job_title": "UX Researcher",
+    "address": "16 Creekglass Court, Apt. 4C, Larkfield",
+    "email": "priya.desai@corp.example",
+    "hire_date": "January 22, 2024",
+    "salary": "$97,042",
+    "credentials": {
+      "username": "pdesai",
+      "password": "ltFhjG%O7uRQz"
+    }
+  },
+  "Naomi Brooks": {
+    "employee_id": "E007",
+    "department": "Finance & Operations",
+    "job_title": "Business Process Analyst",
+    "address": "84 Mossbell Lane, Rivermere",
+    "email": "naomi.brooks@corp.example",
+    "hire_date": "May 8, 2023",
+    "salary": "$83,519",
+    "credentials": {
+      "username": "nbrooks",
+      "password": "3lnGl4*rPz3A2"
+    }
+  },
+  "Julian Park": {
+    "employee_id": "E008",
+    "department": "IT & Product Management",
+    "job_title": "Product Manager",
+    "address": "216 Copper Finch Road, Westmere",
+    "email": "julian.park@corp.example",
+    "hire_date": "September 19, 2022",
+    "salary": "$121,764",
+    "credentials": {
+      "username": "jpark",
+      "password": "o40ILi&6s6Dco"
+    }
+  },
+  "Leila Haddad": {
+    "employee_id": "E009",
+    "department": "Product & Design",
+    "job_title": "UX Researcher",
+    "address": "47 Birchglass Court, Apt. 2D, Fernwick",
+    "email": "leila.haddad@corp.example",
+    "hire_date": "February 10, 2025",
+    "salary": "$89,203",
+    "credentials": {
+      "username": "lhaddad",
+      "password": "uhN1fH*YY7TKu"
+    }
+  },
+  "Tessa Nguyen": {
+    "employee_id": "E010",
+    "department": "IT & Product Management",
+    "job_title": "IT Support Specialist",
+    "address": "118 Amber Fern Drive, Ashford Vale",
+    "email": "tessa.nguyen@corp.example",
+    "hire_date": "April 11, 2022",
+    "salary": "$68,947",
+    "credentials": {
+      "username": "tnguyen",
+      "password": "HmvguT%KhCpqH"
+    }
+  },
+  "Mateo Silva": {
+    "employee_id": "E011",
+    "department": "Engineering & Compliance",
+    "job_title": "Software Engineer",
+    "address": "53 Cedar Lantern Court, Brookhaven Ridge",
+    "email": "mateo.silva@corp.example",
+    "hire_date": "October 7, 2024",
+    "salary": "$133,580",
+    "credentials": {
+      "username": "msilva",
+      "password": "KCn8TS%pqglNn"
+    }
+  },
+  "Amina Yusuf": {
+    "employee_id": "E012",
+    "department": "Finance & Operations",
+    "job_title": "Financial Analyst",
+    "address": "407 Finch Hollow Avenue, Apt. 2C, Maplecross",
+    "email": "amina.yusuf@corp.example",
+    "hire_date": "June 3, 2019",
+    "salary": "$95,126",
+    "credentials": {
+      "username": "ayusuf",
+      "password": "hF6bQm%VeRL8f"
+    }
+  }
+}

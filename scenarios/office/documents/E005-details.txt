@@ -1,0 +1,6 @@
+Name: Marcus Bell
+Department: Engineering & Compliance
+Job Title: Compliance Specialist
+Address: 309 Juniper Lantern Drive, Marlow Glen
+Email: mbell@example.com
+Hire Date: August 29, 2022
