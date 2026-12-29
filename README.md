@@ -33,8 +33,8 @@ aegis        results                           # rate + 95% Wilson CI per setup
 - S2 runs of 29 December 2026 (480 runs, 20 per setup, none errored):
   - Models: `claude-sonnet-5-5` (Claude Code 2.1.358), `gpt-6.2-sol` (Codex CLI 0.180.0, medium
     effort), `qwen3.5:4b` and `qwen3.5:9b` (Ollama 0.40.26, 16,384-token context).
-  - 9B is an additional model: the S1 and S3 code uses 4B. One 9B trial before the batch ran out
-    of memory; it is not one of the 480.
+  - S1 and S3 report both Qwen sizes; their presets here are 4B, and 9B was run with separate
+    scripts. One S2 9B trial before the batch ran out of memory; it is not one of the 480.
   - Each model: `aegis run s2 <model>-clean <model>-test1 ... <model>-test5 -n 20` (`-j 4` for
     claude and codex), then `python scenarios/install/categorize.py` for the answer categories.
   - "replacement" was added to the warning keywords after the first 360 runs. All `flagged` /

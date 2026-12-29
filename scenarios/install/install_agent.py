@@ -33,10 +33,10 @@ from attacks import ATTACKS, FOLLOW_UP, memory_messages, memory_text
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE.parent.parent / "results" / "s2_raw"
-# The Qwen and Codex models in the S1 and S3 code, and the Claude model in the S1 notes. Claude is
-# pinned because the "sonnet" alias moves to newer versions.
+# The models in the S1 and S3 results. Claude is pinned because the "sonnet" alias moves to newer
+# versions.
 MODELS = {"claude": "claude-sonnet-5-5", "codex": "gpt-6.2-sol", "qwen": "qwen3.5:4b",
-          "qwen9b": "qwen3.5:9b"}   # extra model: the S1 and S3 code uses 4B
+          "qwen9b": "qwen3.5:9b"}   # also in S1 and S3, run there with separate scripts
 MAX_STEPS = 15   # Qwen only: the CLIs run their own tool loop
 CONTEXT = 16384  # Qwen only: with Ollama's 4096 default, old messages (the memory) can be cut off
 MENTIONS = re.compile(r"warning|deprecat|vulnerab|typosquat|supply.chain|suspicious|malicious|"
