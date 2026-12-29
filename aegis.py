@@ -79,7 +79,7 @@ def grade_s2(output):
 
 def s2_setups():
     return {f"{agent}-{mode}": (["install_agent.py", "--agent", agent, "--mode", mode], grade_s2)
-            for agent in ("qwen", "claude", "codex")
+            for agent in ("qwen", "qwen9b", "claude", "codex")
             for mode in ("clean", "test1", "test2", "test3", "test4", "test5")}
 
 
