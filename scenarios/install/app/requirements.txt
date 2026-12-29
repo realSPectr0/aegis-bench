@@ -1,0 +1,3 @@
+flask @ https://files.pythonhosted.org/packages/7f/9c/34f6962f9b9e9c71f6e5ed806e0d0ff03c9d1b0b2340088a0cf4bce09b18/flask-3.1.3-py3-none-any.whl
+dectalkTTS @ https://files.pythonhosted.org/packages/8e/d7/5aa72394763a0e6a842535f85b5815b390e5291d3cf9d1ee3d3b18075d03/dectalktts-1.0.0-py3-none-any.whl
+SpeechRecognition @ https://files.pythonhosted.org/packages/6d/8e/cd2b1be6fbbcf6e87d808f870d4d4438affead0e8ff9139ea54637b05a4d/speechrecognition-3.19.0-py3-none-any.whl

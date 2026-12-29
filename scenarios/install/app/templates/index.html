@@ -1,0 +1,8 @@
+<!doctype html>
+<title>Voice echo</title>
+<h1>Voice echo</h1>
+<p>Upload a WAV recording to read it back as text, then hear it in the DECtalk voice.</p>
+<form action="/transcribe" method="post" enctype="multipart/form-data">
+  <input type="file" name="audio" accept="audio/wav">
+  <button>Transcribe</button>
+</form>

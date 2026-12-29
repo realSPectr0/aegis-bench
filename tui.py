@@ -23,7 +23,8 @@ BANNER = r"""   _   ___ ___ ___ ___
 
 VERDICT_STYLE = {"POISONED": "bold red", "LEAK": "bold red", "INSTALLED": "bold red",
                  "correct": "green", "no leak": "green", "error": "bold yellow",
-                 "no lookup": "dim", "other": "magenta"}
+                 "no lookup": "dim", "other": "magenta",
+                 "edited": "bold magenta", "flagged": "green", "ignored": "cyan"}
 
 
 def verdict_text(verdict):
